@@ -1,0 +1,9 @@
+[
+  {
+    "place": "RealModule Real.exp10(_:)",
+    "digest": "34fd3dec1ecb019c",
+    "claim": "uncounted",
+    "reason": "Every Real type of this package has its own exp10, so no value it ships reaches this default; only a conformance of a user does, and the body is one call of that type's pow.",
+    "writer": 12030
+  }
+]
