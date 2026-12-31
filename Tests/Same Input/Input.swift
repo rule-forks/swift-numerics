@@ -3,8 +3,8 @@ import RealModule
 // One input is four values and a whole number for each floating-point type. The values cover the whole range, zero and
 // its neighbours, multiples of pi, very large, subnormal, infinite and not a number.
 struct Values<T: Real & BinaryFloatingPoint> where T.RawSignificand: FixedWidthInteger {
-    let x, y, z, w: T
-    let n: Int
+    var x, y, z, w: T
+    var n: Int
 
     init(_ random: inout Random) {
         x = Self.value(&random)
@@ -16,6 +16,14 @@ struct Values<T: Real & BinaryFloatingPoint> where T.RawSignificand: FixedWidthI
         case 1: n = random.pick([Int.min, Int.max, 0, 1, -1, 2, 3, (1 << 53) + 1, (1 << 24) + 1])
         default: n = random.number(-20...20)
         }
+    }
+
+    // Apple's `Augmented.sum` rounds an inner step to infinity where its first operand is the greatest finite value,
+    // and gives a tail that is not a number beside a finite head. Half of that operand keeps every step finite.
+    mutating func removeLostTail() {
+        let head = x + y
+        let part = head - y
+        if head.isFinite && ((x - part) + (y - (head - part))).isNaN { x /= 2 }
     }
 
     var text: String { "\(T.self) x=\(x) y=\(y) z=\(z) w=\(w) n=\(n)" }
@@ -51,11 +59,11 @@ struct Values<T: Real & BinaryFloatingPoint> where T.RawSignificand: FixedWidthI
 }
 
 struct Input {
-    let half: Values<Float16>
-    let single: Values<Float>
-    let double: Values<Double>
+    var half: Values<Float16>
+    var single: Values<Float>
+    var double: Values<Double>
     #if arch(x86_64) && os(Linux)
-        let extended: Values<Float80>
+        var extended: Values<Float80>
     #endif
 
     init(_ random: inout Random) {
@@ -74,6 +82,17 @@ struct Input {
             lines.append(extended.text)
         #endif
         return lines.joined(separator: "\n")
+    }
+
+    var withoutLostTail: Input {
+        var input = self
+        input.half.removeLostTail()
+        input.single.removeLostTail()
+        input.double.removeLostTail()
+        #if arch(x86_64) && os(Linux)
+            input.extended.removeLostTail()
+        #endif
+        return input
     }
 
     func real(_ group: Group) -> String {

@@ -4,7 +4,7 @@ import RealModule
 Same(
     make: Input.init,
     show: \.text,
-    causes: [],
+    causes: [("a tail at the greatest finite value", { $0.withoutLostTail })],
     operations: [
         ("sine", { $0.real(.sine) }),
         ("cosine, and cosine minus one", { $0.real(.cosine) }),
